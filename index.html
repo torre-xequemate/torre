@@ -429,13 +429,14 @@ function pintaEquipe(l){
   l.forEach(p=>{
     const d=cria('div','epes'+(p.ativo?'':' off')), i=cria('div','einfo');
     const quando=p.ultimo?new Date(p.ultimo).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
-    const st=!p.ativo?'Sem acesso':p.eu||!p.simples?'Usa a senha do LOG.XM':!p.gerada?'Ainda sem senha':p.trocar?'Senha provisória entregue, falta criar a dela':'Senha própria criada';
+    const st=!p.ativo?'Sem acesso':p.eu||(!p.simples&&!p.trocar)?'Usa a mesma senha do LOG.XM':!p.gerada?'Ainda sem senha':p.trocar?'Senha provisória entregue, falta criar a dela':'Senha própria criada';
     i.append(cria('div','enome',p.nome+(p.eu?' (você)':'')),cria('div','edet','Entra como: '+p.usuario),cria('div','edet',st+(quando?' · último login '+quando:'')));
+    if(p.ativo&&!p.eu&&!p.simples) i.append(cria('div','edet','Gerar senha nova aqui muda também a entrada no LOG.XM, da Moycana e da RCA.'));
     d.append(i);
-    if(p.simples&&p.ativo&&!p.eu){
-      const b=cria('button','egera',p.gerada?'Gerar outra senha':'Gerar senha');
-      const faz=async()=>{ b.disabled=true; el('emsg').textContent=''; try{ const s=await rpc('torre_gera_senha',{p_uid:p.uid}); const c=cria('div','esen','Senha provisória de '+p.nome+':'); c.append(cria('b','',s),cria('span','','Anote agora. Ao sair desta tela ela some.')); const v=d.querySelector('.esen'); if(v) v.remove(); d.append(c); b.textContent='Senha gerada'; }catch(e){ erroEq(e); b.disabled=false; } };
-      if(p.gerada) doisToques(b,'Trocar mesmo?',faz); else b.addEventListener('click',faz);
+    if(p.ativo&&!p.eu){
+      const b=cria('button','egera',!p.simples?'Gerar senha nova':p.gerada?'Gerar outra senha':'Gerar senha');
+      const faz=async()=>{ b.disabled=true; el('emsg').textContent=''; try{ const s=await rpc('torre_gera_senha',{p_uid:p.uid}); const c=cria('div','esen','Senha provisória de '+p.nome+':'); c.append(cria('b','',s),cria('span','','Anote agora. Ao sair desta tela ela some.'+(p.simples?'':' Vale na torre e no LOG.XM.'))); const v=d.querySelector('.esen'); if(v) v.remove(); d.append(c); b.textContent='Senha gerada'; }catch(e){ erroEq(e); b.disabled=false; } };
+      if(!p.simples) doisToques(b,'Mudar também no LOG.XM?',faz); else if(p.gerada) doisToques(b,'Trocar mesmo?',faz); else b.addEventListener('click',faz);
       d.append(b);
     }
     if(!p.eu){
